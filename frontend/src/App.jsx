@@ -29,6 +29,17 @@ function App() {
           <Allocation onBackToDashboard={() => setActivePage('dashboard')} />
         )}
       </main>
+
+      <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>
+            SmartBus (PS04) · Deterministic Priority-Based Greedy Heuristic · Synthetic Dataset
+          </span>
+          <span>
+            Model assumptions: One-direction peak demand · Theoretical avg wait = Headway / 2
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
