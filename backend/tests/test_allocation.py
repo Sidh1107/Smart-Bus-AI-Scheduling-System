@@ -31,6 +31,46 @@ def _dataset_routes_for_period(period: str):
     ]
 
 
+def _overloaded_sample_routes():
+    return [
+        RouteAllocationInput(
+            route_id="R1",
+            route_name="Sample Route 1",
+            passenger_demand=180,
+            cycle_time_minutes=60,
+            round_trip_distance_km=24.0,
+        ),
+        RouteAllocationInput(
+            route_id="R2",
+            route_name="Sample Route 2",
+            passenger_demand=144,
+            cycle_time_minutes=45,
+            round_trip_distance_km=18.0,
+        ),
+        RouteAllocationInput(
+            route_id="R3",
+            route_name="Sample Route 3",
+            passenger_demand=100,
+            cycle_time_minutes=75,
+            round_trip_distance_km=30.0,
+        ),
+        RouteAllocationInput(
+            route_id="R4",
+            route_name="Sample Route 4",
+            passenger_demand=80,
+            cycle_time_minutes=40,
+            round_trip_distance_km=15.0,
+        ),
+        RouteAllocationInput(
+            route_id="R5",
+            route_name="Sample Route 5",
+            passenger_demand=50,
+            cycle_time_minutes=30,
+            round_trip_distance_km=20.0,
+        ),
+    ]
+
+
 def _assert_fleet_invariants(response, available_buses: int):
     assigned_all = []
     total_allocated = 0
@@ -57,7 +97,7 @@ def test_manually_verified_morning_allocation():
         available_buses=10,
         bus_capacity=40,
         target_occupancy=0.90,
-        routes=_dataset_routes_for_period("morning"),
+        routes=_overloaded_sample_routes(),
     )
     res = allocate_buses(req)
     _assert_fleet_invariants(res, 10)
@@ -109,15 +149,21 @@ def test_afternoon_stops_early_and_preserves_unallocated_bus():
     _assert_fleet_invariants(res, 10)
 
     by_id = {r.route_id: r for r in res.routes}
-    assert by_id["R1"].allocated_buses == 2
-    assert by_id["R2"].allocated_buses == 2
-    assert by_id["R3"].allocated_buses == 2
-    assert by_id["R4"].allocated_buses == 2
+    assert by_id["R1"].allocated_buses == 1
+    assert by_id["R2"].allocated_buses == 1
+    assert by_id["R3"].allocated_buses == 1
+    assert by_id["R4"].allocated_buses == 1
     assert by_id["R5"].allocated_buses == 1
 
-    assert res.summary.total_allocated_buses == 9
-    assert res.summary.total_unallocated_buses == 1
-    assert res.summary.unallocated_bus_ids == ["BUS-10"]
+    assert res.summary.total_allocated_buses == 5
+    assert res.summary.total_unallocated_buses == 5
+    assert res.summary.unallocated_bus_ids == [
+        "BUS-06",
+        "BUS-07",
+        "BUS-08",
+        "BUS-09",
+        "BUS-10",
+    ]
     assert res.summary.overcrowded_routes_count == 0
 
 
@@ -132,15 +178,15 @@ def test_insufficient_fleet_prioritizes_highest_pressure_routes():
     _assert_fleet_invariants(res, 2)
 
     by_id = {r.route_id: r for r in res.routes}
-    # Morning 1-bus pressure: R1=4.50, R3=3.125, R2=2.70, R4=1.33, R5=0.625
+    # Morning 1-bus pressure: R2=0.78, R1=0.675, R4=0.3667, R3=0.2917, R5=0.125
+    assert by_id["R2"].allocated_buses == 1
     assert by_id["R1"].allocated_buses == 1
-    assert by_id["R3"].allocated_buses == 1
-    assert by_id["R2"].allocated_buses == 0
-    assert by_id["R2"].occupancy_percentage is None
-    assert by_id["R2"].headway_minutes is None
-    assert by_id["R2"].estimated_waiting_time_minutes is None
-    assert by_id["R2"].overcrowding_status == "No Service"
-    assert by_id["R2"].physical_unmet_demand == pytest.approx(144.0)
+    assert by_id["R3"].allocated_buses == 0
+    assert by_id["R3"].occupancy_percentage is None
+    assert by_id["R3"].headway_minutes is None
+    assert by_id["R3"].estimated_waiting_time_minutes is None
+    assert by_id["R3"].overcrowding_status == "No Service"
+    assert by_id["R3"].physical_unmet_demand == pytest.approx(100.0)
 
 
 def test_zero_available_buses_and_all_routes_inactive():
@@ -262,7 +308,7 @@ def test_post_allocate_endpoint_integration():
     res = client.post("/allocate", json=payload)
     assert res.status_code == 200
     data = res.json()
-    assert data["routes"][0]["route_name"] == "Central Station - Tech Park Express"
+    assert data["routes"][0]["route_name"] == "IIIT Dharwad Main Gate - Sattur BRTS - Shivaji Transit Hostel"
     assert data["routes"][0]["allocated_buses"] == 5
     assert data["routes"][1]["allocated_buses"] == 2
     assert data["summary"]["total_allocated_buses"] == 7

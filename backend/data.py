@@ -1,8 +1,9 @@
-"""Synthetic deterministic dataset for SmartBus (5 routes, 10 buses).
+"""Synthetic deterministic dataset for SmartBus – IIIT Dharwad & Hubballi-Dharwad BRTS (5 routes, 10 buses).
 
-NOTE: All route metrics, passenger demand figures, and bus records below are
-illustrative synthetic data created for hackathon demonstration purposes,
-not real-world transit agency telemetry.
+NOTE: Route names and bus stations represent IIIT Dharwad campus, transit hostel,
+and Hubballi-Dharwad BRTS stops, while route metrics, passenger demand figures, and
+bus records below remain illustrative synthetic data created for demonstration
+purposes, not real-world transit agency telemetry.
 
 Demand definition (one-direction peak model):
 Each demand value represents passengers per hour travelling in the modelled
@@ -22,17 +23,15 @@ VALID_TIME_PERIODS = ("morning", "afternoon", "evening")
 ROUTES_DATA: List[Dict[str, Any]] = [
     {
         "route_id": "R1",
-        "route_name": "Central Station - Tech Park Express",
-        "start_stop": "Central Station",
-        "end_stop": "Tech Park",
+        "route_name": "IIIT Dharwad Main Gate - Sattur BRTS - Shivaji Transit Hostel",
+        "start_stop": "IIIT Dharwad Main Gate",
+        "end_stop": "Shivaji Transit Hostel",
         "intermediate_stops": [
-            "City Square",
-            "University Gate",
-            "Innovation Hub",
+            "Sattur BRTS",
         ],
-        "one_way_distance_km": 12.0,
-        "round_trip_distance_km": 24.0,
-        "cycle_time_minutes": 60,
+        "one_way_distance_km": 2.1,
+        "round_trip_distance_km": 4.2,
+        "cycle_time_minutes": 9,
         "demand_by_period": {
             "morning": 180,
             "afternoon": 70,
@@ -41,17 +40,15 @@ ROUTES_DATA: List[Dict[str, Any]] = [
     },
     {
         "route_id": "R2",
-        "route_name": "Market Square - University Loop",
-        "start_stop": "Market Square",
-        "end_stop": "University Campus",
+        "route_name": "IIIT Dharwad Main Gate - Lakamanahalli BRTS - Main Transit Hostel Stop",
+        "start_stop": "IIIT Dharwad Main Gate",
+        "end_stop": "Main Transit Hostel Stop",
         "intermediate_stops": [
-            "Civic Hospital",
-            "Museum Road",
-            "Library Junction",
+            "Lakamanahalli BRTS",
         ],
-        "one_way_distance_km": 9.0,
-        "round_trip_distance_km": 18.0,
-        "cycle_time_minutes": 45,
+        "one_way_distance_km": 3.25,
+        "round_trip_distance_km": 6.5,
+        "cycle_time_minutes": 13,
         "demand_by_period": {
             "morning": 144,
             "afternoon": 90,
@@ -60,17 +57,13 @@ ROUTES_DATA: List[Dict[str, Any]] = [
     },
     {
         "route_id": "R3",
-        "route_name": "North Terminal - Industrial Belt",
-        "start_stop": "North Terminal",
-        "end_stop": "Industrial Belt",
-        "intermediate_stops": [
-            "Freight Depot",
-            "Steelworks",
-            "Warehouse District",
-        ],
-        "one_way_distance_km": 15.0,
-        "round_trip_distance_km": 30.0,
-        "cycle_time_minutes": 75,
+        "route_name": "Shivaji Transit Hostel - IIIT Dharwad Main Gate",
+        "start_stop": "Shivaji Transit Hostel",
+        "end_stop": "IIIT Dharwad Main Gate",
+        "intermediate_stops": [],
+        "one_way_distance_km": 2.0,
+        "round_trip_distance_km": 4.0,
+        "cycle_time_minutes": 7,
         "demand_by_period": {
             "morning": 100,
             "afternoon": 55,
@@ -79,17 +72,13 @@ ROUTES_DATA: List[Dict[str, Any]] = [
     },
     {
         "route_id": "R4",
-        "route_name": "East Suburb - Downtown Mall",
-        "start_stop": "East Suburb",
-        "end_stop": "Downtown Mall",
-        "intermediate_stops": [
-            "Green Park",
-            "High Street",
-            "Old Town",
-        ],
-        "one_way_distance_km": 7.5,
-        "round_trip_distance_km": 15.0,
-        "cycle_time_minutes": 40,
+        "route_name": "Main Transit Hostel Stop - IIIT Dharwad Main Gate",
+        "start_stop": "Main Transit Hostel Stop",
+        "end_stop": "IIIT Dharwad Main Gate",
+        "intermediate_stops": [],
+        "one_way_distance_km": 3.2,
+        "round_trip_distance_km": 6.4,
+        "cycle_time_minutes": 11,
         "demand_by_period": {
             "morning": 80,
             "afternoon": 105,
@@ -98,16 +87,13 @@ ROUTES_DATA: List[Dict[str, Any]] = [
     },
     {
         "route_id": "R5",
-        "route_name": "Harbour View - Airport Shuttle",
-        "start_stop": "Harbour View",
-        "end_stop": "Airport Terminal",
-        "intermediate_stops": [
-            "Convention Center",
-            "Hotel Zone",
-        ],
-        "one_way_distance_km": 10.0,
-        "round_trip_distance_km": 20.0,
-        "cycle_time_minutes": 30,
+        "route_name": "Sattur Colony Road - IIIT Dharwad Main Gate",
+        "start_stop": "Sattur Colony Road",
+        "end_stop": "IIIT Dharwad Main Gate",
+        "intermediate_stops": [],
+        "one_way_distance_km": 3.25,
+        "round_trip_distance_km": 6.5,
+        "cycle_time_minutes": 6,
         "demand_by_period": {
             "morning": 50,
             "afternoon": 50,

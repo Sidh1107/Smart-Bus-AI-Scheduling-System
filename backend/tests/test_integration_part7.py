@@ -189,13 +189,19 @@ def test_parameter_sweeps_demand_fleet_capacity_occupancy_cost():
         assert res_fleet.status_code == 200
         _verify_all_invariants(res_fleet.json(), fleet_size)
 
-    # 4. Changing bus capacity (20 vs 80)
-    res_small_cap = client.post("/simulate", json={"time_period": "morning", "bus_capacity": 20})
-    res_large_cap = client.post("/simulate", json={"time_period": "morning", "bus_capacity": 80})
+    # 4. Changing bus capacity (10 vs 80) on a constrained fleet
+    res_small_cap = client.post(
+        "/simulate",
+        json={"time_period": "morning", "available_buses": 5, "bus_capacity": 10},
+    )
+    res_large_cap = client.post(
+        "/simulate",
+        json={"time_period": "morning", "available_buses": 5, "bus_capacity": 80},
+    )
     assert res_small_cap.status_code == 200
     assert res_large_cap.status_code == 200
-    _verify_all_invariants(res_small_cap.json(), 10)
-    _verify_all_invariants(res_large_cap.json(), 10)
+    _verify_all_invariants(res_small_cap.json(), 5)
+    _verify_all_invariants(res_large_cap.json(), 5)
     assert (
         res_large_cap.json()["allocation"]["summary"]["total_physical_unmet_demand"]
         < res_small_cap.json()["allocation"]["summary"]["total_physical_unmet_demand"]

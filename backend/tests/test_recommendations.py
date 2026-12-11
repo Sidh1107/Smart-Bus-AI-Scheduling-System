@@ -10,7 +10,6 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from data import get_routes  # noqa: E402
 from main import app  # noqa: E402
 from models import AllocateRequest, RouteAllocationInput  # noqa: E402
 from services.allocation import allocate_buses  # noqa: E402
@@ -22,13 +21,40 @@ client = TestClient(app)
 def _morning_allocation():
     routes = [
         RouteAllocationInput(
-            route_id=r["route_id"],
-            route_name=r["route_name"],
-            passenger_demand=r["demand_by_period"]["morning"],
-            cycle_time_minutes=r["cycle_time_minutes"],
-            round_trip_distance_km=r["round_trip_distance_km"],
-        )
-        for r in get_routes()
+            route_id="R1",
+            route_name="Sample Route 1",
+            passenger_demand=180,
+            cycle_time_minutes=60,
+            round_trip_distance_km=24.0,
+        ),
+        RouteAllocationInput(
+            route_id="R2",
+            route_name="Sample Route 2",
+            passenger_demand=144,
+            cycle_time_minutes=45,
+            round_trip_distance_km=18.0,
+        ),
+        RouteAllocationInput(
+            route_id="R3",
+            route_name="Sample Route 3",
+            passenger_demand=100,
+            cycle_time_minutes=75,
+            round_trip_distance_km=30.0,
+        ),
+        RouteAllocationInput(
+            route_id="R4",
+            route_name="Sample Route 4",
+            passenger_demand=80,
+            cycle_time_minutes=40,
+            round_trip_distance_km=15.0,
+        ),
+        RouteAllocationInput(
+            route_id="R5",
+            route_name="Sample Route 5",
+            passenger_demand=50,
+            cycle_time_minutes=30,
+            round_trip_distance_km=20.0,
+        ),
     ]
     return allocate_buses(
         AllocateRequest(available_buses=10, bus_capacity=40, target_occupancy=0.90, routes=routes)
@@ -90,8 +116,8 @@ def test_afternoon_scenario_produces_zero_recommendations():
     assert res.status_code == 200
     data = res.json()
     assert data["time_period"] == "afternoon"
-    assert data["allocation"]["summary"]["total_allocated_buses"] == 9
-    assert data["allocation"]["summary"]["total_unallocated_buses"] == 1
+    assert data["allocation"]["summary"]["total_allocated_buses"] == 5
+    assert data["allocation"]["summary"]["total_unallocated_buses"] == 5
     assert data["recommendations"] == []
     assert data["recommendation_summary"]["total_additional_buses_required"] == 0
     assert data["recommendation_summary"]["total_estimated_operating_cost_per_hour"] == 0.0
@@ -100,16 +126,26 @@ def test_afternoon_scenario_produces_zero_recommendations():
 def test_simulate_evening_and_cost_scaling_and_overrides():
     res_base = client.post(
         "/simulate",
-        json={"time_period": "evening", "cost_per_km": 20.0},
+        json={
+            "time_period": "evening",
+            "available_buses": 4,
+            "demand_overrides": {"R2": 500},
+            "cost_per_km": 20.0,
+        },
     )
     assert res_base.status_code == 200
     base_data = res_base.json()
-    assert base_data["allocation"]["summary"]["total_allocated_buses"] == 10
+    assert base_data["allocation"]["summary"]["total_allocated_buses"] == 4
     assert base_data["recommendation_summary"]["routes_needing_additional_service"] > 0
 
     res_double_cost = client.post(
         "/simulate",
-        json={"time_period": "evening", "cost_per_km": 40.0},
+        json={
+            "time_period": "evening",
+            "available_buses": 4,
+            "demand_overrides": {"R2": 500},
+            "cost_per_km": 40.0,
+        },
     )
     assert res_double_cost.status_code == 200
     double_data = res_double_cost.json()
