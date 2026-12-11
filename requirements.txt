@@ -1,0 +1,2 @@
+# Python dependencies for the SmartBus backend and its tests.
+-r backend/requirements.txt
