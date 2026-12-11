@@ -170,18 +170,30 @@ export default function Allocation() {
     };
   }, []);
 
-  function validateInputs() {
+  function validateInputs(customDemands = demandInputs) {
+    if (String(availableBuses).trim() === '') {
+      return 'Available fleet cannot be empty.';
+    }
     const fleet = Number(availableBuses);
     if (!Number.isInteger(fleet) || fleet < 0) {
       return 'Available fleet must be a whole number (0 or greater).';
+    }
+    if (String(busCapacity).trim() === '') {
+      return 'Bus capacity cannot be empty.';
     }
     const cap = Number(busCapacity);
     if (!Number.isInteger(cap) || cap <= 0) {
       return 'Bus capacity must be a positive whole number.';
     }
+    if (String(targetOccupancyPct).trim() === '') {
+      return 'Target occupancy cannot be empty.';
+    }
     const occPct = Number(targetOccupancyPct);
     if (!Number.isFinite(occPct) || occPct <= 0 || occPct > 100) {
       return 'Target occupancy must be greater than 0% and at most 100%.';
+    }
+    if (String(costPerKm).trim() === '') {
+      return 'Cost per kilometre cannot be empty.';
     }
     const rate = Number(costPerKm);
     if (!Number.isFinite(rate) || rate < 0) {
@@ -189,7 +201,11 @@ export default function Allocation() {
     }
     const overrides = {};
     for (const r of routesMeta) {
-      const val = Number(demandInputs[r.route_id]);
+      const rawDemand = customDemands[r.route_id];
+      if (rawDemand === undefined || String(rawDemand).trim() === '') {
+        return `Demand for ${r.route_id} cannot be empty.`;
+      }
+      const val = Number(rawDemand);
       if (!Number.isFinite(val) || val < 0) {
         return `Demand for ${r.route_id} must be zero or positive.`;
       }
@@ -250,7 +266,8 @@ export default function Allocation() {
         fleetCount: 10,
         capacity: 40,
         occupancyRatio: 0.9,
-        costRate: Number(costPerKm) >= 0 ? Number(costPerKm) : 35,
+        costRate:
+          String(costPerKm).trim() !== '' && Number(costPerKm) >= 0 ? Number(costPerKm) : 35,
         overrides,
         metaList: routesMeta,
         updateBaseline: true,
@@ -273,24 +290,21 @@ export default function Allocation() {
     setError('');
     setSuccessMsg('');
 
-    const fleet = Number(availableBuses);
-    const cap = Number(busCapacity);
-    const occ = Number(targetOccupancyPct) / 100;
-    const rate = Number(costPerKm);
-    const overrides = {};
-    for (const r of routesMeta) {
-      overrides[r.route_id] = Number(surged[r.route_id]) || 0;
+    const validated = validateInputs(surged);
+    if (typeof validated === 'string') {
+      setError(validated);
+      return;
     }
 
     setRunning(true);
     try {
       await executeSimulation({
         period: timePeriod,
-        fleetCount: Number.isInteger(fleet) && fleet >= 0 ? fleet : 10,
-        capacity: Number.isInteger(cap) && cap > 0 ? cap : 40,
-        occupancyRatio: occ > 0 && occ <= 1 ? occ : 0.9,
-        costRate: rate >= 0 ? rate : 35,
-        overrides,
+        fleetCount: validated.fleet,
+        capacity: validated.cap,
+        occupancyRatio: validated.occRatio,
+        costRate: validated.rate,
+        overrides: validated.overrides,
         metaList: routesMeta,
         updateBaseline: false,
       });
