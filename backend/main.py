@@ -12,10 +12,14 @@ from models import (
     BusRecord,
     BusesResponse,
     HealthResponse,
+    RouteAllocationInput,
     RouteRecord,
     RoutesResponse,
+    SimulateRequest,
+    SimulateResponse,
 )
 from services.allocation import allocate_buses
+from services.recommendations import generate_recommendations
 
 app = FastAPI(
     title="SmartBus API",
@@ -46,7 +50,7 @@ async def validation_exception_handler(
         msg = err.get("msg", "Invalid input")
         messages.append(f"{loc}: {msg}" if loc else msg)
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=422,
         content={
             "message": " | ".join(messages),
             "detail": exc.errors(),
@@ -126,3 +130,62 @@ def run_allocation(payload: AllocateRequest) -> AllocateResponse:
 
     normalized_request = payload.model_copy(update={"routes": enriched_routes})
     return allocate_buses(normalized_request)
+
+
+@app.post("/simulate", response_model=SimulateResponse, tags=["Simulation"])
+def simulate_scenario(payload: SimulateRequest) -> SimulateResponse:
+    """Run demand-aware bus allocation and hypothetical cost-aware trip recommendations."""
+    if payload.routes is not None:
+        base_routes = []
+        for route in payload.routes:
+            if not route.route_name:
+                known = get_route_by_id(route.route_id)
+                if known:
+                    route = route.model_copy(update={"route_name": known["route_name"]})
+            base_routes.append(route)
+    else:
+        base_routes = [
+            RouteAllocationInput(
+                route_id=r["route_id"],
+                route_name=r["route_name"],
+                passenger_demand=r["demand_by_period"][payload.time_period],
+                cycle_time_minutes=r["cycle_time_minutes"],
+                round_trip_distance_km=r["round_trip_distance_km"],
+            )
+            for r in get_routes()
+        ]
+
+    route_ids = {r.route_id for r in base_routes}
+    for override_id in payload.demand_overrides:
+        if override_id not in route_ids:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown route_id '{override_id}' in demand_overrides.",
+            )
+
+    final_routes = [
+        r.model_copy(update={"passenger_demand": payload.demand_overrides[r.route_id]})
+        if r.route_id in payload.demand_overrides
+        else r
+        for r in base_routes
+    ]
+
+    alloc_request = AllocateRequest(
+        available_buses=payload.available_buses,
+        bus_capacity=payload.bus_capacity,
+        target_occupancy=payload.target_occupancy,
+        routes=final_routes,
+        cost_per_km=payload.cost_per_km,
+        bus_ids=payload.bus_ids,
+    )
+    allocation = allocate_buses(alloc_request)
+    recommendations, recommendation_summary = generate_recommendations(
+        allocation, cost_per_km=payload.cost_per_km
+    )
+
+    return SimulateResponse(
+        time_period=payload.time_period,
+        allocation=allocation,
+        recommendations=recommendations,
+        recommendation_summary=recommendation_summary,
+    )
