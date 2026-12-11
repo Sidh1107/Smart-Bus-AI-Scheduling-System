@@ -7,12 +7,15 @@ from fastapi.responses import JSONResponse
 
 from data import DEFAULT_BUS_CAPACITY, get_buses, get_route_by_id, get_routes
 from models import (
+    AllocateRequest,
+    AllocateResponse,
     BusRecord,
     BusesResponse,
     HealthResponse,
     RouteRecord,
     RoutesResponse,
 )
+from services.allocation import allocate_buses
 
 app = FastAPI(
     title="SmartBus API",
@@ -108,3 +111,18 @@ def list_buses(
         default_capacity=DEFAULT_BUS_CAPACITY,
         is_synthetic=True,
     )
+
+
+@app.post("/allocate", response_model=AllocateResponse, tags=["Allocation"])
+def run_allocation(payload: AllocateRequest) -> AllocateResponse:
+    """Allocate available buses across routes using the priority-based greedy heuristic."""
+    enriched_routes = []
+    for route in payload.routes:
+        if not route.route_name:
+            known = get_route_by_id(route.route_id)
+            if known:
+                route = route.model_copy(update={"route_name": known["route_name"]})
+        enriched_routes.append(route)
+
+    normalized_request = payload.model_copy(update={"routes": enriched_routes})
+    return allocate_buses(normalized_request)
